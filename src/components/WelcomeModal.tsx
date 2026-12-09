@@ -112,7 +112,7 @@ export function WelcomeModal({control}: WelcomeModalProps) {
                       a.user_select_none,
                       {color: '#4A1933', letterSpacing: -0.5},
                     ]}>
-                    For You
+                    For You Web
                   </Text>
                 </View>
               </View>

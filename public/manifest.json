@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "For You",
-  "short_name": "For You",
+  "name": "For You Web",
+  "short_name": "For You Web",
   "description": "A Bluesky client with For You features.",
   "start_url": "/",
   "scope": "/",
