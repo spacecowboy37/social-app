@@ -271,7 +271,7 @@ export function ForYouFeedsPrompt() {
               size="large"
               variant="solid"
               color="primary"
-              shape="round"
+              style={[a.w_full]}
               disabled={isPending || selectedIds.length === 0}
               onPress={() => void onAdd()}>
               <ButtonText>{isPending ? 'Adding…' : primaryLabel}</ButtonText>
@@ -282,7 +282,7 @@ export function ForYouFeedsPrompt() {
               size="large"
               variant="solid"
               color="secondary"
-              shape="round"
+              style={[a.w_full]}
               disabled={isPending}
               onPress={onDismiss}>
               <ButtonText>No thanks</ButtonText>
