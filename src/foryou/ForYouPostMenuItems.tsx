@@ -1,5 +1,8 @@
 import {useCallback} from 'react'
+import {AtUri} from '@atproto/syntax'
+import {useNavigation} from '@react-navigation/native'
 
+import {type NavigationProp} from '#/lib/routes/types'
 import {usePdsClient, useSession} from '#/state/session'
 import {CircleQuestion_Stroke2_Corner2_Rounded as QuestionIcon} from '#/components/icons/CircleQuestion'
 import {Heart2_Stroke2_Corner0_Rounded as HeartIcon} from '#/components/icons/Heart2'
@@ -7,8 +10,7 @@ import {Mute_Stroke2_Corner0_Rounded as MuteIcon} from '#/components/icons/Mute'
 import {Sparkle_Stroke2_Corner0_Rounded as SparkleIcon} from '#/components/icons/Sparkle'
 import * as Menu from '#/components/Menu'
 import * as Toast from '#/components/Toast'
-import {atUriToCanonicalBskyUrl, fyIgnoreLike, fyMuteAuthor} from './api'
-import {useForYouModal} from './ForYouModalContext'
+import {fyIgnoreLike, fyMuteAuthor} from './api'
 
 export function ForYouPostMenuItems({
   postUri,
@@ -25,17 +27,24 @@ export function ForYouPostMenuItems({
 }) {
   const {hasSession} = useSession()
   const pdsClient = usePdsClient()
-  const {openAlsoLiked, openExplain} = useForYouModal()
+  const navigation = useNavigation<NavigationProp>()
 
-  const postUrl = atUriToCanonicalBskyUrl(postUri, authorHandle)
+  const getRouteParams = useCallback(() => {
+    const urip = new AtUri(postUri)
+    const name =
+      authorHandle && authorHandle !== 'handle.invalid'
+        ? authorHandle
+        : authorDid
+    return {name, rkey: urip.rkey}
+  }, [postUri, authorHandle, authorDid])
 
   const onAlsoLiked = useCallback(() => {
-    openAlsoLiked(postUrl)
-  }, [openAlsoLiked, postUrl])
+    navigation.push('PostAlsoLiked', getRouteParams())
+  }, [navigation, getRouteParams])
 
   const onExplain = useCallback(() => {
-    openExplain(postUrl)
-  }, [openExplain, postUrl])
+    navigation.push('PostExplain', getRouteParams())
+  }, [navigation, getRouteParams])
 
   const onMuteInForYou = useCallback(async () => {
     try {

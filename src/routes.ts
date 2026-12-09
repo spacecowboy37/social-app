@@ -40,6 +40,8 @@ export const router = new Router<AllNavigatableRoutes>({
   PostLikedBy: '/profile/:name/post/:rkey/liked-by',
   PostRepostedBy: '/profile/:name/post/:rkey/reposted-by',
   PostQuotes: '/profile/:name/post/:rkey/quotes',
+  PostAlsoLiked: '/profile/:name/post/:rkey/also-liked',
+  PostExplain: '/profile/:name/post/:rkey/why-recommended',
   PostImage: '/profile/:name/post/:rkey/image',
   PostEditHistory: '/profile/:name/post/:rkey/edit-history',
   CustomFeed: '/profile/:name/feed/:rkey',

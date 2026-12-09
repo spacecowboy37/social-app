@@ -59,6 +59,8 @@ export type CommonNavigatorParams = {
   PostLikedBy: {name: string; rkey: string}
   PostRepostedBy: {name: string; rkey: string}
   PostQuotes: {name: string; rkey: string}
+  PostAlsoLiked: {name: string; rkey: string}
+  PostExplain: {name: string; rkey: string}
   /**
    * Native only. `story` ends in Instagram Stories; `image` shares or saves
    * the picture itself.
