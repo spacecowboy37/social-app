@@ -7,9 +7,9 @@ import {usePdsClient, useSession} from '#/state/session'
 import {CircleQuestion_Stroke2_Corner2_Rounded as QuestionIcon} from '#/components/icons/CircleQuestion'
 import {Heart2_Stroke2_Corner0_Rounded as HeartIcon} from '#/components/icons/Heart2'
 import {Mute_Stroke2_Corner0_Rounded as MuteIcon} from '#/components/icons/Mute'
-import {Sparkle_Stroke2_Corner0_Rounded as SparkleIcon} from '#/components/icons/Sparkle'
 import * as Menu from '#/components/Menu'
 import * as Toast from '#/components/Toast'
+import {AlsoLikedIcon} from './AlsoLikedIcon'
 import {fyIgnoreLike, fyMuteAuthor} from './api'
 
 export function ForYouPostMenuItems({
@@ -84,7 +84,7 @@ export function ForYouPostMenuItems({
           label="Also liked"
           onPress={onAlsoLiked}>
           <Menu.ItemText>Also liked</Menu.ItemText>
-          <Menu.ItemIcon icon={SparkleIcon} position="right" />
+          <Menu.ItemIcon icon={AlsoLikedIcon} position="right" />
         </Menu.Item>
 
         {hasSession ? (
