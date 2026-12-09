@@ -193,7 +193,7 @@ function AlsoLikedTab({
 
   if (loading || error || (hasLoaded && posts.length === 0)) {
     return (
-      <View>
+      <Layout.Center>
         {seedPost ? (
           <>
             <SectionHeading title="Selected post" />
@@ -210,7 +210,7 @@ function AlsoLikedTab({
           topBorder={false}
           sideBorders={false}
         />
-      </View>
+      </Layout.Center>
     )
   }
 
@@ -414,15 +414,17 @@ function ExplainTab({
 
   if (loading || error) {
     return (
-      <ListMaybePlaceholder
-        isLoading={loading}
-        isError={Boolean(error)}
-        emptyType="results"
-        errorMessage={error}
-        onRetry={() => void load()}
-        topBorder={false}
-        sideBorders={false}
-      />
+      <Layout.Center>
+        <ListMaybePlaceholder
+          isLoading={loading}
+          isError={Boolean(error)}
+          emptyType="results"
+          errorMessage={error}
+          onRetry={() => void load()}
+          topBorder={false}
+          sideBorders={false}
+        />
+      </Layout.Center>
     )
   }
 
