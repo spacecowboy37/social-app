@@ -186,7 +186,7 @@ function AlsoLikedTab({
             <Post post={seedPost} hideTopBorder />
           </>
         ) : null}
-        <SectionHeading title="People who liked this also liked" />
+        <SectionHeading title="People who liked ☝️ also liked 👇" />
       </View>
     )
   }, [seedPost])
