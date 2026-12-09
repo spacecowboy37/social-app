@@ -35,6 +35,7 @@ import {DataUnavailableScreen} from '#/ageAssurance/components/DataUnavailableSc
 import {NoAccessScreen} from '#/ageAssurance/components/NoAccessScreen'
 import {RedirectOverlay} from '#/ageAssurance/components/RedirectOverlay'
 import {PassiveAnalytics} from '#/analytics/PassiveAnalytics'
+import {ForYouFeedsPrompt} from '#/foryou/ForYouFeedsPrompt'
 import {FlatNavigator, RoutesContainer} from '#/Navigation'
 import {Composer} from './Composer'
 import {DrawerContent} from './Drawer'
@@ -177,6 +178,7 @@ export function Shell() {
           ) : (
             <RoutesContainer>
               <ShellInner />
+              <ForYouFeedsPrompt />
             </RoutesContainer>
           )}
 
