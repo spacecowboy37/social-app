@@ -2,7 +2,7 @@
   "id": "/",
   "name": "For You",
   "short_name": "For You",
-  "description": "For You — a Bluesky client powered by foryou.club.",
+  "description": "A Bluesky client with For You features.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

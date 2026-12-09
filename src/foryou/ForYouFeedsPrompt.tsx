@@ -148,14 +148,21 @@ export function ForYouFeedsPrompt() {
     const remaining = preferences.savedFeeds.filter(
       sf => !chosenUris.has(sf.value),
     )
+    const followingIdx = remaining.findIndex(sf => sf.type === 'timeline')
+    const insertIdx = followingIdx >= 0 ? followingIdx + 1 : 0
+    const nextFeeds = [
+      ...remaining.slice(0, insertIdx),
+      ...newPinned,
+      ...remaining.slice(insertIdx),
+    ]
 
     try {
-      await overwriteSavedFeeds([...newPinned, ...remaining])
+      await overwriteSavedFeeds(nextFeeds)
       markPromptDone(did)
       setSelectedFeed(`feedgen|${chosen[0].uri}`)
       Toast.show(
         chosen.length === 1
-          ? `Pinned ${chosen[0].title} as your first feed`
+          ? `Pinned ${chosen[0].title}`
           : `Pinned ${chosen.length} For You feeds`,
       )
       control.close()
@@ -176,9 +183,7 @@ export function ForYouFeedsPrompt() {
   ])
 
   const primaryLabel =
-    selectedIds.length === 1
-      ? 'Add as first feed'
-      : `Add ${selectedIds.length} feeds`
+    selectedIds.length === 1 ? 'Add feed' : `Add ${selectedIds.length} feeds`
 
   return (
     <Dialog.Outer
@@ -197,7 +202,7 @@ export function ForYouFeedsPrompt() {
 
           <Text style={[a.text_md, a.leading_snug, t.atoms.text]}>
             Discover posts picked for you based on your likes. Choose which For
-            You feeds to pin at the top of your home screen:
+            You feeds to pin after Following:
           </Text>
 
           <View style={[a.gap_xs]}>

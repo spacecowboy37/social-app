@@ -149,7 +149,7 @@ export function Provider({children}: React.PropsWithChildren<unknown>) {
         const message =
           err instanceof ForYouApiError &&
           err.code === 'TurboSubscriptionRequired'
-            ? 'Inline AI translation is a For You Turbo perk ($5/mo at foryou.club/turbo).'
+            ? 'Inline translation is a For You Turbo perk ($5/mo at foryou.club/turbo).'
             : err instanceof Error
               ? err.message
               : 'Could not translate this post right now.'

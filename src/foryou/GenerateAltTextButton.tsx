@@ -85,7 +85,7 @@ export function GenerateAltTextButton({
         err instanceof ForYouApiError &&
         err.code === 'TurboSubscriptionRequired'
       ) {
-        setStatus('AI alt text is a For You Turbo perk ($5/mo).')
+        setStatus('Alt text generation is a For You Turbo perk ($5/mo).')
         setSubscribeUrl(err.subscribeUrl || `${FORYOU_ORIGIN}/turbo`)
       } else {
         setStatus(
@@ -102,13 +102,13 @@ export function GenerateAltTextButton({
   return (
     <View style={[a.flex_row, a.align_center, a.flex_wrap, a.gap_sm]}>
       <Button
-        label="Generate alt text with AI"
+        label="Generate alt text"
         size="small"
         variant="solid"
         color="secondary"
         disabled={busy}
         onPress={() => void onPress()}>
-        <ButtonText>{busy ? 'Generating…' : '✨ Generate alt text'}</ButtonText>
+        <ButtonText>{busy ? 'Generating…' : '🔋 Generate alt text'}</ButtonText>
       </Button>
       {status ? (
         <Text style={[a.text_xs, t.atoms.text_contrast_medium]}>{status}</Text>

@@ -131,19 +131,11 @@ export function WelcomeModal({control}: WelcomeModalProps) {
                     a.text_center,
                     {color: '#4A1933'},
                     web({
-                      backgroundImage:
-                        'linear-gradient(180deg, #4A1933 0%, #8A2C5C 85%, rgba(138, 44, 92, 0.7) 100%)',
-                      backgroundClip: 'text',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                      color: 'transparent',
                       lineHeight: 1.2,
                       letterSpacing: -0.5,
                     }),
                   ]}>
-                  Your Bluesky, personalized.
-                  {'\n'}
-                  Powered by foryou.club.
+                  Bluesky + 💖
                 </Text>
               </View>
               <View style={[a.gap_md, a.align_center]}>
