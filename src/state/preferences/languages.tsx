@@ -36,8 +36,28 @@ const apiContext = createContext<ApiContext>({
 })
 apiContext.displayName = 'LanguagePrefsApiContext'
 
+const CLEARED_DEFAULT_CONTENT_LANGS_KEY = 'foryou_cleared_default_content_langs'
+
 export function Provider({children}: React.PropsWithChildren<{}>) {
-  const [state, setState] = useState(() => persisted.get('languagePrefs'))
+  const [state, setState] = useState(() => {
+    const prefs = persisted.get('languagePrefs')
+    try {
+      if (
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem(CLEARED_DEFAULT_CONTENT_LANGS_KEY) !== '1'
+      ) {
+        localStorage.setItem(CLEARED_DEFAULT_CONTENT_LANGS_KEY, '1')
+        if (prefs.contentLanguages.length > 0) {
+          const cleared = {...prefs, contentLanguages: []}
+          void persisted.write('languagePrefs', cleared)
+          return cleared
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return prefs
+  })
 
   const setStateWrapped = useCallback(
     (fn: SetStateCb) => {
