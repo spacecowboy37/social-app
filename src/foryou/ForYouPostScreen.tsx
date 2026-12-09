@@ -11,12 +11,10 @@ import {
 import {makeRecordUri} from '#/lib/strings/url-helpers'
 import {usePostQuery} from '#/state/queries/post'
 import {useAppviewClient, usePdsClient, useSession} from '#/state/session'
-import {Pager} from '#/view/com/pager/Pager'
-import {TabBar} from '#/view/com/pager/TabBar'
 import {Post} from '#/view/com/post/Post'
 import {ProfileCardWithFollowBtn} from '#/view/com/profile/ProfileCard'
 import {List} from '#/view/com/util/List'
-import {atoms as a, useTheme, web} from '#/alf'
+import {atoms as a, useTheme} from '#/alf'
 import * as Layout from '#/components/Layout'
 import {ListFooter, ListMaybePlaceholder} from '#/components/Lists'
 import {Text} from '#/components/Typography'
@@ -486,101 +484,48 @@ function ExplainTab({
   )
 }
 
-function ForYouPostScreenInner({
-  name,
-  rkey,
-  initialTab,
-}: {
-  name: string
-  rkey: string
-  initialTab: 0 | 1
-}) {
-  const uri = makeRecordUri(name, 'app.bsky.feed.post', rkey)
-  const {data: seedPost} = usePostQuery(uri)
-  useSetPostTitle(seedPost?.author)
-  const [activeTab, setActiveTab] = useState<number>(initialTab)
-
-  const postUrl = `https://bsky.app/profile/${encodeURIComponent(name)}/post/${encodeURIComponent(rkey)}`
-
-  const header = (
-    <Layout.Header.Outer noBottomBorder>
-      <Layout.Header.BackButton />
-      <Layout.Header.Content>
-        <Layout.Header.TitleText>For You</Layout.Header.TitleText>
-        <Layout.Header.SubtitleText>
-          {activeTab === 0 ? 'Also liked' : 'Why recommended'}
-        </Layout.Header.SubtitleText>
-      </Layout.Header.Content>
-      <Layout.Header.Slot />
-    </Layout.Header.Outer>
-  )
-
-  const sections = useMemo(
-    () => [
-      {
-        title: 'Also liked',
-        component: (
-          <AlsoLikedTab
-            postUrl={postUrl}
-            seedPost={seedPost}
-            active={activeTab === 0}
-          />
-        ),
-      },
-      {
-        title: 'Why recommended',
-        component: (
-          <ExplainTab
-            postUrl={postUrl}
-            seedPost={seedPost}
-            active={activeTab === 1}
-          />
-        ),
-      },
-    ],
-    [postUrl, seedPost, activeTab],
-  )
-
-  return (
-    <Layout.Screen>
-      <Pager
-        key={`${name}-${rkey}-${initialTab}`}
-        onPageSelected={setActiveTab}
-        renderTabBar={props => (
-          <Layout.Center style={[a.z_10, web([a.sticky, {top: 0}])]}>
-            {header}
-            <TabBar items={sections.map(s => s.title)} {...props} />
-          </Layout.Center>
-        )}
-        initialPage={initialTab}>
-        {sections.map((section, i) => (
-          <View key={i}>{section.component}</View>
-        ))}
-      </Pager>
-    </Layout.Screen>
-  )
-}
-
 export function PostAlsoLikedScreen({
   route,
 }: NativeStackScreenProps<CommonNavigatorParams, 'PostAlsoLiked'>) {
+  const {name, rkey} = route.params
+  const uri = makeRecordUri(name, 'app.bsky.feed.post', rkey)
+  const {data: seedPost} = usePostQuery(uri)
+  useSetPostTitle(seedPost?.author)
+  const postUrl = `https://bsky.app/profile/${encodeURIComponent(name)}/post/${encodeURIComponent(rkey)}`
+
   return (
-    <ForYouPostScreenInner
-      name={route.params.name}
-      rkey={route.params.rkey}
-      initialTab={0}
-    />
+    <Layout.Screen>
+      <Layout.Header.Outer>
+        <Layout.Header.BackButton />
+        <Layout.Header.Content>
+          <Layout.Header.TitleText>Also liked</Layout.Header.TitleText>
+        </Layout.Header.Content>
+        <Layout.Header.Slot />
+      </Layout.Header.Outer>
+      <AlsoLikedTab postUrl={postUrl} seedPost={seedPost} active />
+    </Layout.Screen>
   )
 }
 
 export function PostExplainScreen({
   route,
 }: NativeStackScreenProps<CommonNavigatorParams, 'PostExplain'>) {
+  const {name, rkey} = route.params
+  const uri = makeRecordUri(name, 'app.bsky.feed.post', rkey)
+  const {data: seedPost} = usePostQuery(uri)
+  useSetPostTitle(seedPost?.author)
+  const postUrl = `https://bsky.app/profile/${encodeURIComponent(name)}/post/${encodeURIComponent(rkey)}`
+
   return (
-    <ForYouPostScreenInner
-      name={route.params.name}
-      rkey={route.params.rkey}
-      initialTab={1}
-    />
+    <Layout.Screen>
+      <Layout.Header.Outer>
+        <Layout.Header.BackButton />
+        <Layout.Header.Content>
+          <Layout.Header.TitleText>Why recommended</Layout.Header.TitleText>
+        </Layout.Header.Content>
+        <Layout.Header.Slot />
+      </Layout.Header.Outer>
+      <ExplainTab postUrl={postUrl} seedPost={seedPost} active />
+    </Layout.Screen>
   )
 }

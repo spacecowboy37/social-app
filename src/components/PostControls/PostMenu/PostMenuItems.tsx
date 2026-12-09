@@ -617,6 +617,7 @@ let PostMenuItems = ({
           authorHandle={postAuthor.handle}
           isAuthor={isAuthor}
           isLiked={Boolean(post.viewer?.like)}
+          isReply={Boolean(record.reply)}
         />
 
         {hasSession && feedFeedback.enabled && feedItem.item && (

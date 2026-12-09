@@ -18,12 +18,14 @@ export function ForYouPostMenuItems({
   authorHandle,
   isAuthor,
   isLiked,
+  isReply,
 }: {
   postUri: string
   authorDid: string
   authorHandle?: string
   isAuthor: boolean
   isLiked: boolean
+  isReply: boolean
 }) {
   const {hasSession} = useSession()
   const pdsClient = usePdsClient()
@@ -75,19 +77,30 @@ export function ForYouPostMenuItems({
     }
   }, [pdsClient, postUri])
 
+  const showAlsoLiked = !isReply
+  const showExplain = hasSession && !isReply
+  const showMute = hasSession && !isAuthor
+  const showIgnoreLike = hasSession && isLiked
+
+  if (!showAlsoLiked && !showExplain && !showMute && !showIgnoreLike) {
+    return null
+  }
+
   return (
     <>
       <Menu.Divider />
       <Menu.Group>
-        <Menu.Item
-          testID="postDropdownForYouAlsoLikedBtn"
-          label="Also liked"
-          onPress={onAlsoLiked}>
-          <Menu.ItemText>Also liked</Menu.ItemText>
-          <Menu.ItemIcon icon={AlsoLikedIcon} position="right" />
-        </Menu.Item>
+        {showAlsoLiked ? (
+          <Menu.Item
+            testID="postDropdownForYouAlsoLikedBtn"
+            label="Also liked"
+            onPress={onAlsoLiked}>
+            <Menu.ItemText>Also liked</Menu.ItemText>
+            <Menu.ItemIcon icon={AlsoLikedIcon} position="right" />
+          </Menu.Item>
+        ) : null}
 
-        {hasSession ? (
+        {showExplain ? (
           <Menu.Item
             testID="postDropdownForYouExplainBtn"
             label="Why recommended"
@@ -97,7 +110,7 @@ export function ForYouPostMenuItems({
           </Menu.Item>
         ) : null}
 
-        {hasSession && !isAuthor ? (
+        {showMute ? (
           <Menu.Item
             testID="postDropdownForYouMuteAuthorBtn"
             label="Mute author in For You"
@@ -107,7 +120,7 @@ export function ForYouPostMenuItems({
           </Menu.Item>
         ) : null}
 
-        {hasSession && isLiked ? (
+        {showIgnoreLike ? (
           <Menu.Item
             testID="postDropdownForYouIgnoreLikeBtn"
             label="Don't use this like in For You"

@@ -7,15 +7,15 @@ import {type Props, useCommonSVGProps} from '#/components/icons/common'
  * matching social-app's 24×24 stroke-2 rounded icon set.
  */
 export function AlsoLikedIcon(props: Props) {
-  const {fill, size, style, ...rest} = useCommonSVGProps(props)
+  const {fill, width, height, style, ...rest} = useCommonSVGProps(props)
 
   return (
     <Svg
       fill="none"
       {...rest}
       viewBox="0 0 24 24"
-      width={size}
-      height={size}
+      width={width}
+      height={height}
       style={[style]}>
       {/* Primary front heart (lower-left) */}
       <Path
