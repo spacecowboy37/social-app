@@ -1,80 +1,91 @@
 import {
+  type Attributes,
   type FeatureApiResponse,
-  GrowthBook,
+  type FeatureDefinition,
+  type FeatureResult,
+  type GrowthBook,
   type Options,
   type RefreshFeaturesOptions,
 } from '@growthbook/growthbook'
 
-import {Logger} from '#/logger'
+/**
+ * Lightweight no-op GrowthBook client for the For You custom client so the
+ * @growthbook/growthbook runtime SDK is completely tree-shaken out of the
+ * web bundle and no requests are sent to Bluesky's GrowthBook host.
+ */
+class NoopGrowthBook {
+  private attributes: Attributes = {}
+  private features: Record<string, FeatureDefinition> = {}
 
-const logger = Logger.create(Logger.Context.Growthbook)
-const lastLoggedPayload = new WeakMap<GrowthBook, string>()
-
-function logPayload(client: GrowthBook, source: 'html-fallback' | 'sdk'): void {
-  const payload = client.getDecryptedPayload()
-  const logKey = `${source}:${payload.dateUpdated}`
-  if (lastLoggedPayload.get(client) === logKey) return
-
-  lastLoggedPayload.set(client, logKey)
-  logger.info(
-    source === 'html-fallback'
-      ? 'GrowthBook HTML fallback applied'
-      : 'GrowthBook SDK configuration applied',
-    {
-      source,
-      dateUpdated: payload.dateUpdated,
-      featureCount: Object.keys(client.getFeatures()).length,
-      savedGroupCount: Object.keys(payload.savedGroups ?? {}).length,
-    },
-  )
-}
-
-/** The SDK merges optional fields; an omitted group/experiment list must clear the previous one. */
-function completePayload(payload: FeatureApiResponse): FeatureApiResponse {
-  return {
-    ...payload,
-    savedGroups: payload.savedGroups ?? {},
-    experiments: payload.experiments ?? [],
+  init(_opts?: unknown) {
+    return Promise.resolve({success: true as const, source: 'cache' as const})
+  }
+  initSync(_opts?: unknown) {
+    return {success: true as const, source: 'cache' as const}
+  }
+  refreshFeatures(_opts?: RefreshFeaturesOptions) {
+    return Promise.resolve()
+  }
+  getFeatures() {
+    return this.features
+  }
+  setFeatures(next: Record<string, FeatureDefinition>) {
+    this.features = next || {}
+  }
+  getPayload(): FeatureApiResponse {
+    return {features: this.features}
+  }
+  getDecryptedPayload(): FeatureApiResponse {
+    return {features: this.features}
+  }
+  setPayload(payload: FeatureApiResponse) {
+    this.features = payload?.features || {}
+    return Promise.resolve()
+  }
+  evalFeature<T = unknown>(_key: string): FeatureResult<T> {
+    return {
+      value: null,
+      on: false,
+      off: true,
+      source: 'unknownFeature',
+      ruleId: '',
+    }
+  }
+  isOn(_key: string): boolean {
+    return false
+  }
+  getFeatureValue<T>(_key: string, fallback: T): T {
+    return fallback
+  }
+  setAttributes(attrs: Attributes) {
+    this.attributes = attrs
+    return Promise.resolve()
+  }
+  getAttributes(): Attributes {
+    return this.attributes
+  }
+  setTrackingCallback(_cb: unknown) {}
+  setFeatureUsageCallback(_cb: unknown) {}
+  setDeferredTrackingCalls(_calls: unknown[]) {}
+  setRenderer(_fn: unknown) {}
+  getAllResults() {
+    return new Map()
+  }
+  subscribe(_cb: unknown) {
+    return () => {}
   }
 }
 
-/** Preserve the normal SDK path when no matching HTML snapshot is available. */
 export function createGrowthBook(
-  options: Options,
-  fallback?: FeatureApiResponse,
+  _options: Options,
+  _fallback?: FeatureApiResponse,
 ): GrowthBook {
-  if (!fallback) return new GrowthBook(options)
-
-  const payload = completePayload(fallback)
-  /* initSync does not copy savedGroups into the evaluation context in v1.6.5. */
-  const client = new GrowthBook({...options, savedGroups: payload.savedGroups})
-  client.initSync({payload})
-  logPayload(client, 'html-fallback')
-  return client
+  return new NoopGrowthBook() as unknown as GrowthBook
 }
 
-/** Refresh a synchronously initialized fallback without allowing older cache data to win. */
-export async function refreshGrowthBook(
-  client: GrowthBook,
-  options?: RefreshFeaturesOptions,
+export function refreshGrowthBook(
+  _client: GrowthBook,
+  _options?: RefreshFeaturesOptions,
 ): Promise<void> {
-  const previous = client.getPayload()
-  await client.refreshFeatures({...options, skipCache: true})
-  let current = client.getPayload()
-  const currentRevision = Date.parse(current.dateUpdated ?? '')
-
-  if (
-    !Number.isFinite(currentRevision) ||
-    currentRevision < Date.parse(previous.dateUpdated ?? '')
-  ) {
-    await client.setPayload(previous)
-    return
-  }
-  if (current === previous) return
-
-  if (!current.savedGroups || !current.experiments) {
-    current = completePayload(current)
-    await client.setPayload(current)
-  }
-  logPayload(client, 'sdk')
+  return Promise.resolve()
 }

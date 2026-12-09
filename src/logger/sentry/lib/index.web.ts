@@ -1,43 +1,37 @@
-import {
-  addBreadcrumb,
-  captureException,
-  captureFeedback,
-  captureMessage,
-  featureFlagsIntegration,
-  getClient,
-  setUser,
-  startInactiveSpan,
-  withActiveSpan,
-  withScope,
-} from '@sentry/browser'
+import {type ComponentType} from 'react'
+
+const noop = () => {}
+const noopSpan = {end: noop, setAttribute: noop, setStatus: noop}
+const noopScope = {
+  setTag: noop,
+  setTags: noop,
+  setExtra: noop,
+  setExtras: noop,
+  setContext: noop,
+  setLevel: noop,
+  setFingerprint: noop,
+  setUser: noop,
+}
 
 /**
- * Web counterpart of ./index.ts. Importing from `@sentry/browser` instead of
- * `@sentry/react-native` keeps the RN SDK layer (native wrapper, RN tracing,
- * feedback widget, RN integrations - roughly 200KB minified) out of the web
- * bundle. All of these APIs are re-exported from `@sentry/core` by both
- * packages, so behavior is identical.
- *
- * When the app needs another SDK function, add it here and to ./index.ts, then
- * run a web build to confirm the bundle size is unaffected.
+ * No-op Sentry stub for the For You custom client so @sentry/browser is
+ * completely tree-shaken out of the web bundle.
  */
 export const Sentry = {
-  addBreadcrumb,
-  captureException,
-  captureFeedback,
-  captureMessage,
-  featureFlagsIntegration,
-  getClient,
-  setUser,
-  startInactiveSpan,
-  withActiveSpan,
-  withScope,
-  /**
-   * `wrap` does not exist in `@sentry/browser`. On web, the RN SDK's `wrap`
-   * only adds a touch-event breadcrumb boundary and a React profiler span, so
-   * we pass the root component through unchanged.
-   */
+  addBreadcrumb: noop,
+  captureException: () => '',
+  captureFeedback: () => '',
+  captureMessage: () => '',
+  featureFlagsIntegration: () => ({
+    name: 'FeatureFlags',
+    addFeatureFlag: noop,
+  }),
+  getClient: () => undefined,
+  setUser: noop,
+  startInactiveSpan: () => noopSpan,
+  withActiveSpan: <T>(_span: unknown, cb: () => T): T => cb(),
+  withScope: <T>(cb: (scope: typeof noopScope) => T): T => cb(noopScope),
   wrap: <P extends Record<string, unknown>>(
-    component: React.ComponentType<P>,
-  ): React.ComponentType<P> => component,
+    component: ComponentType<P>,
+  ): ComponentType<P> => component,
 }
