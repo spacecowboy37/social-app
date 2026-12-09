@@ -51,7 +51,7 @@ export const FORYOU_FEED_OPTIONS: ForYouFeedOption[] = [
     id: 'for-you-rewind',
     uri: 'at://did:plc:3guzzweuqraryl3rdkimjamk/app.bsky.feed.generator/for-you-rewind',
     title: '⏪ Rewind',
-    subtitle: 'Revisit older posts you missed',
+    subtitle: 'Revisit posts you saw in For You',
     defaultSelected: false,
   },
 ]
