@@ -10,6 +10,7 @@ import {logger} from '#/logger'
 export const BSKY_APP_HOST = 'https://bsky.app'
 export const BSKY_HOSTING_ENDSWITH = '.host.bsky.network'
 const BSKY_TRUSTED_HOSTS = [
+  'foryou\\.club',
   'bsky\\.app',
   'bsky\\.social',
   'blueskyweb\\.xyz',
