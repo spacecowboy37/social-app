@@ -61,6 +61,7 @@ import {
   feedItemFromPostSource,
   usePostSource,
 } from '#/features/feedFeedback/postSource'
+import {usePersonalizedReplySort} from '#/foryou/usePersonalizedReplySort'
 
 const PARENT_CHUNK_SIZE = IS_NATIVE ? 5 : 20
 const CHILDREN_CHUNK_SIZE = 50
@@ -92,16 +93,21 @@ export function PostThread({uri}: {uri: string}) {
    * One query to rule them all
    */
   const thread = usePostThread({anchor: uri})
+  const {
+    items: threadItems,
+    personalizedReplySort,
+    setPersonalizedReplySort,
+  } = usePersonalizedReplySort(thread.data.items, thread.state.sort)
   const {anchor, hasParents} = useMemo(() => {
     let hasParents = false
-    for (const item of thread.data.items) {
+    for (const item of threadItems) {
       if (item.type === 'threadPost' && item.depth === 0) {
         return {anchor: item, hasParents}
       }
       hasParents = true
     }
     return {hasParents}
-  }, [thread.data.items])
+  }, [threadItems])
 
   useSetPostTitle(anchor?.value.post.author)
 
@@ -361,15 +367,15 @@ export function PostThread({uri}: {uri: string}) {
   const slices = useMemo(() => {
     const results: ThreadItem[] = []
 
-    if (!thread.data.items.length) return results
+    if (!threadItems.length) return results
 
     /*
      * Pagination hack, tracks the # of items below the anchor post.
      */
     let childrenCount = 0
 
-    for (let i = 0; i < thread.data.items.length; i++) {
-      const item = thread.data.items[i]
+    for (let i = 0; i < threadItems.length; i++) {
+      const item = threadItems[i]
       /*
        * Need to check `depth`, since not found or blocked posts are not
        * `threadPost`s, but still have `depth`.
@@ -385,7 +391,7 @@ export function PostThread({uri}: {uri: string}) {
         // Recalculate total parents current index.
         totalParentCount.current = i
         // Recalculate total children using (length - 1) - current index.
-        totalChildrenCount.current = thread.data.items.length - 1 - i
+        totalChildrenCount.current = threadItems.length - 1 - i
 
         /*
          * Walk up the parents, limiting by `maxParentCount`
@@ -395,7 +401,7 @@ export function PostThread({uri}: {uri: string}) {
           if (start >= 0) {
             const limit = Math.max(0, start - maxParentCount)
             for (let pi = start; pi >= limit; pi--) {
-              results.unshift(thread.data.items[pi])
+              results.unshift(threadItems[pi])
             }
           }
         }
@@ -411,7 +417,7 @@ export function PostThread({uri}: {uri: string}) {
     }
 
     return results
-  }, [thread, deferParents, maxParentCount, maxChildrenCount])
+  }, [threadItems, deferParents, maxParentCount, maxChildrenCount])
 
   /**
    * Defer rendering reply skeletons so that the anchor post (from cache)
@@ -584,6 +590,8 @@ export function PostThread({uri}: {uri: string}) {
             setSort={setSortWrapped}
             view={thread.state.view}
             setView={setViewWrapped}
+            personalizedReplySort={personalizedReplySort}
+            setPersonalizedReplySort={setPersonalizedReplySort}
           />
         </Layout.Header.Slot>
       </Layout.Header.Outer>

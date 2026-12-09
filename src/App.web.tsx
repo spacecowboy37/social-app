@@ -77,6 +77,7 @@ import {
   prefetchLiveEvents,
   Provider as LiveEventsProvider,
 } from '#/features/liveEvents/context'
+import {ForYouModalProvider} from '#/foryou/ForYouModalContext'
 import * as Geo from '#/geolocation'
 import {Splash} from '#/Splash'
 import {Provider as HideBottomBarBorderProvider} from './lib/hooks/useHideBottomBarBorder'
@@ -160,9 +161,11 @@ function InnerApp() {
                                                           <HideBottomBarBorderProvider>
                                                             <IntentDialogProvider>
                                                               <TranslateOnDeviceProvider>
-                                                                <HotkeysProvider>
-                                                                  <Shell />
-                                                                </HotkeysProvider>
+                                                                <ForYouModalProvider>
+                                                                  <HotkeysProvider>
+                                                                    <Shell />
+                                                                  </HotkeysProvider>
+                                                                </ForYouModalProvider>
                                                               </TranslateOnDeviceProvider>
                                                             </IntentDialogProvider>
                                                           </HideBottomBarBorderProvider>

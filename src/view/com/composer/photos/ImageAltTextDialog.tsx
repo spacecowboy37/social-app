@@ -17,6 +17,7 @@ import * as TextField from '#/components/forms/TextField'
 import {CircleInfo_Stroke2_Corner0_Rounded as CircleInfo} from '#/components/icons/CircleInfo'
 import {Text} from '#/components/Typography'
 import {IS_WEB} from '#/env'
+import {GenerateAltTextButton} from '#/foryou/GenerateAltTextButton'
 
 type Props = {
   control: Dialog.DialogOuterProps['control']
@@ -107,6 +108,13 @@ const ImageAltTextInner = ({
       </View>
 
       <View style={[a.mt_md, a.gap_md]}>
+        <GenerateAltTextButton
+          imageUri={(image.transformed ?? image.source).path}
+          onGenerated={text => {
+            setAltText(text)
+            onChangeText(text)
+          }}
+        />
         <View style={[a.gap_sm]}>
           <View style={[a.relative, {width: '100%'}]}>
             <TextField.LabelText>

@@ -1,7 +1,8 @@
-import {useCallback, useContext, useMemo} from 'react'
+import {useCallback, useContext, useMemo, useRef, useState} from 'react'
 
 import {useGoogleTranslate} from '#/lib/hooks/useGoogleTranslate'
-import {useAnalytics} from '#/analytics'
+import {usePdsClient, useSession} from '#/state/session'
+import {ForYouApiError, fyTranslatePost} from '#/foryou/api'
 import {Context} from './context'
 import {
   type ContextType,
@@ -13,16 +14,7 @@ import {
 export * from './types'
 export * from './utils'
 
-const translationState: Record<string, TranslationState> = {}
-const acquireTranslation = (_key: string) => {
-  return () => {}
-}
-const clearTranslation = (_key: string) => {}
-
-/**
- * Web always opens Google Translate.
- */
-export function useTranslate({key}: TranslationOptions) {
+export function useTranslate({key, forceGoogleTranslate}: TranslationOptions) {
   const context = useContext(Context)
   if (!context) {
     throw new Error(
@@ -30,7 +22,6 @@ export function useTranslate({key}: TranslationOptions) {
     )
   }
 
-  // Always call hooks in consistent order
   const translate = useCallback(
     async (params: TranslationFunctionParams) => {
       return context.translate(
@@ -39,11 +30,11 @@ export function useTranslate({key}: TranslationOptions) {
         },
         {
           key,
-          forceGoogleTranslate: true,
+          forceGoogleTranslate,
         },
       )
     },
-    [key, context],
+    [key, forceGoogleTranslate, context],
   )
 
   const clearTranslation = useCallback(() => {
@@ -60,35 +51,123 @@ export function useTranslate({key}: TranslationOptions) {
 }
 
 export function Provider({children}: React.PropsWithChildren<unknown>) {
-  const ax = useAnalytics()
   const googleTranslate = useGoogleTranslate()
+  const {hasSession} = useSession()
+  const pdsClient = usePdsClient()
+  const [translationState, setTranslationState] = useState<
+    Record<string, TranslationState>
+  >({})
+  const cacheRef = useRef<
+    Map<
+      string,
+      {
+        translatedText: string
+        sourceLanguage: string
+        targetLanguage: string
+      }
+    >
+  >(new Map())
+
+  const acquireTranslation = useCallback((_key: string) => {
+    return () => {}
+  }, [])
+
+  const clearTranslation = useCallback((key: string) => {
+    setTranslationState(prev => {
+      if (!prev[key]) return prev
+      const next = {...prev}
+      delete next[key]
+      return next
+    })
+  }, [])
 
   const translate = useCallback<ContextType['translate']>(
-    async ({
-      text,
-      expectedTargetLanguage,
-      expectedSourceLanguage,
-      possibleSourceLanguages,
-    }) => {
-      ax.metric('translate', {
-        os: 'web',
-        possibleSourceLanguages,
-        expectedTargetLanguage,
-        textLength: text.length,
-        googleTranslate: true,
-      })
-      await googleTranslate(
+    async (
+      {
         text,
         expectedTargetLanguage,
         expectedSourceLanguage,
-      )
+        forceGoogleTranslate: paramForceGoogle,
+      },
+      {key, forceGoogleTranslate: optForceGoogle},
+    ) => {
+      const useGoogle =
+        Boolean(paramForceGoogle || optForceGoogle) || !hasSession
+      if (useGoogle) {
+        await googleTranslate(
+          text,
+          expectedTargetLanguage,
+          expectedSourceLanguage,
+        )
+        return
+      }
+
+      const targetLang = expectedTargetLanguage || 'en'
+      const cacheKey = `${key}|${targetLang}`
+      const cached = cacheRef.current.get(cacheKey)
+      if (cached) {
+        setTranslationState(prev => ({
+          ...prev,
+          [key]: {
+            status: 'success',
+            translatedText: cached.translatedText,
+            sourceLanguage: cached.sourceLanguage,
+            targetLanguage: cached.targetLanguage,
+          },
+        }))
+        return
+      }
+
+      setTranslationState(prev => ({
+        ...prev,
+        [key]: {status: 'loading'},
+      }))
+
+      try {
+        const res = await fyTranslatePost(pdsClient, {
+          uri: key.startsWith('at://') ? key : undefined,
+          text,
+          targetLang,
+        })
+        if (!res.translatedText) {
+          throw new Error('Could not translate this post right now.')
+        }
+        const entry = {
+          translatedText: res.translatedText,
+          sourceLanguage: res.sourceLang || expectedSourceLanguage || 'auto',
+          targetLanguage: res.targetLang || targetLang,
+        }
+        cacheRef.current.set(cacheKey, entry)
+        setTranslationState(prev => ({
+          ...prev,
+          [key]: {
+            status: 'success',
+            ...entry,
+          },
+        }))
+      } catch (err) {
+        const message =
+          err instanceof ForYouApiError &&
+          err.code === 'TurboSubscriptionRequired'
+            ? 'Inline AI translation is a For You Turbo perk ($5/mo at foryou.club/turbo).'
+            : err instanceof Error
+              ? err.message
+              : 'Could not translate this post right now.'
+        setTranslationState(prev => ({
+          ...prev,
+          [key]: {
+            status: 'error',
+            message,
+          },
+        }))
+      }
     },
-    [ax, googleTranslate],
+    [hasSession, pdsClient, googleTranslate],
   )
 
   const ctx = useMemo(
     () => ({acquireTranslation, clearTranslation, translate, translationState}),
-    [translate],
+    [acquireTranslation, clearTranslation, translate, translationState],
   )
 
   return <Context.Provider value={ctx}>{children}</Context.Provider>

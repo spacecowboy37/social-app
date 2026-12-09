@@ -14,10 +14,12 @@ export function HeaderDropdown({
   view,
   setSort,
   setView,
-}: Pick<
-  ThreadPreferences,
-  'sort' | 'setSort' | 'view' | 'setView'
->): React.ReactNode {
+  personalizedReplySort,
+  setPersonalizedReplySort,
+}: Pick<ThreadPreferences, 'sort' | 'setSort' | 'view' | 'setView'> & {
+  personalizedReplySort?: boolean
+  setPersonalizedReplySort?: (next: boolean) => void
+}): React.ReactNode {
   const ax = useAnalytics()
   const {_} = useLingui()
   return (
@@ -102,6 +104,22 @@ export function HeaderDropdown({
             <Menu.ItemRadio selected={sort === 'newest'} />
           </Menu.Item>
         </Menu.Group>
+        {setPersonalizedReplySort ? (
+          <>
+            <Menu.Divider />
+            <Menu.LabelText>For You</Menu.LabelText>
+            <Menu.Group>
+              <Menu.Item
+                label="Personalized reply sorting"
+                onPress={() => {
+                  setPersonalizedReplySort(!personalizedReplySort)
+                }}>
+                <Menu.ItemText>Personalized reply sorting</Menu.ItemText>
+                <Menu.ItemRadio selected={Boolean(personalizedReplySort)} />
+              </Menu.Item>
+            </Menu.Group>
+          </>
+        ) : null}
       </Menu.Outer>
     </Menu.Root>
   )

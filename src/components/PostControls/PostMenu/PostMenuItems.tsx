@@ -102,6 +102,7 @@ import {
   useFeedFeedbackContext,
   useFeedItemFeedback,
 } from '#/features/feedFeedback'
+import {ForYouPostMenuItems} from '#/foryou/ForYouPostMenuItems'
 import {type app} from '#/lexicons'
 import {PostMenuControlItems} from './PostMenuControlItems'
 
@@ -609,6 +610,14 @@ let PostMenuItems = ({
             </Menu.Item>
           )}
         </Menu.Group>
+
+        <ForYouPostMenuItems
+          postUri={post.uri}
+          authorDid={postAuthor.did}
+          authorHandle={postAuthor.handle}
+          isAuthor={isAuthor}
+          isLiked={Boolean(post.viewer?.like)}
+        />
 
         {hasSession && feedFeedback.enabled && feedItem.item && (
           <>
