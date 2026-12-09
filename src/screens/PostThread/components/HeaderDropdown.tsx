@@ -1,13 +1,39 @@
+import {View} from 'react-native'
 import {msg} from '@lingui/core/macro'
 import {useLingui} from '@lingui/react'
 import {Trans} from '@lingui/react/macro'
 
 import {HITSLOP_10} from '#/lib/constants'
 import {type ThreadPreferences} from '#/state/queries/preferences/useThreadPreferences'
+import {atoms as a, useTheme} from '#/alf'
 import {Button, ButtonIcon} from '#/components/Button'
+import {Check_Stroke2_Corner0_Rounded as CheckIcon} from '#/components/icons/Check'
 import {SettingsSliderVertical_Stroke2_Corner0_Rounded as SettingsSlider} from '#/components/icons/SettingsSlider'
 import * as Menu from '#/components/Menu'
 import {useAnalytics} from '#/analytics'
+
+function MenuCheckbox({checked}: {checked: boolean}) {
+  const t = useTheme()
+  return (
+    <View
+      style={[
+        a.justify_center,
+        a.align_center,
+        a.rounded_xs,
+        checked
+          ? {borderColor: t.palette.primary_500}
+          : t.atoms.border_contrast_high,
+        {
+          borderWidth: 1,
+          height: 20,
+          width: 20,
+          backgroundColor: checked ? t.palette.primary_500 : 'transparent',
+        },
+      ]}>
+      {checked ? <CheckIcon size="xs" fill="#ffffff" /> : null}
+    </View>
+  )
+}
 
 export function HeaderDropdown({
   sort,
@@ -110,12 +136,12 @@ export function HeaderDropdown({
             <Menu.LabelText>For You</Menu.LabelText>
             <Menu.Group>
               <Menu.Item
-                label="Personalized reply sorting"
+                label="Personalized reply resorting"
                 onPress={() => {
                   setPersonalizedReplySort(!personalizedReplySort)
                 }}>
-                <Menu.ItemText>Personalized reply sorting</Menu.ItemText>
-                <Menu.ItemRadio selected={Boolean(personalizedReplySort)} />
+                <Menu.ItemText>Personalized reply resorting</Menu.ItemText>
+                <MenuCheckbox checked={Boolean(personalizedReplySort)} />
               </Menu.Item>
             </Menu.Group>
           </>
