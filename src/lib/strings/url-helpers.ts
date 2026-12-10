@@ -132,7 +132,10 @@ export function isBlueskyHostedUrl(url: string): boolean {
 }
 
 export function isBskyAppUrl(url: string): boolean {
-  return url.startsWith('https://bsky.app/')
+  return (
+    url.startsWith('https://bsky.app/') ||
+    url.startsWith('https://app.foryou.club/')
+  )
 }
 
 export function isRelativeUrl(url: string): boolean {
