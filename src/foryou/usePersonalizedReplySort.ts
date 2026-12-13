@@ -2,48 +2,79 @@ import {useCallback, useEffect, useMemo, useState} from 'react'
 
 import {type ThreadItem} from '#/state/queries/usePostThread/types'
 import {usePdsClient, useSession} from '#/state/session'
-import {fySortReplies, type ReplySortReplyInput} from './api'
-
-const STORAGE_KEY = 'foryou_reply_sort_enabled'
-
-function readEnabledPref(): boolean {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const v = localStorage.getItem(STORAGE_KEY)
-      if (v === 'false') return false
-      if (v === 'true') return true
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return true
-}
-
-function writeEnabledPref(val: boolean) {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, val ? 'true' : 'false')
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
+import {
+  fySortReplies,
+  type ReplySortReplyInput,
+  type ReplySortResultItem,
+} from './api'
+import {
+  computeCustomScore,
+  readStoredBool,
+  readStoredPreset,
+  readStoredWeights,
+  REPLY_SORT_PRESETS,
+  type ReplySortPresetId,
+  type ReplySortWeights,
+  STORAGE_REPLY_SORT_ENABLED,
+  STORAGE_REPLY_SORT_PRESET,
+  STORAGE_REPLY_SORT_SHOW_DOT,
+  STORAGE_REPLY_SORT_WEIGHTS,
+  writeStoredString,
+} from './replySortConfig'
 
 export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
   const {hasSession, currentAccount} = useSession()
   const pdsClient = usePdsClient()
-  const [enabled, setEnabledState] = useState<boolean>(readEnabledPref)
-  const [scoresByUri, setScoresByUri] = useState<Map<string, number> | null>(
-    null,
+  const [enabled, setEnabledState] = useState<boolean>(() =>
+    readStoredBool(STORAGE_REPLY_SORT_ENABLED, true),
   )
+  const [showDot, setShowDotState] = useState<boolean>(() =>
+    readStoredBool(STORAGE_REPLY_SORT_SHOW_DOT, true),
+  )
+  const [preset, setPresetState] = useState<ReplySortPresetId>(readStoredPreset)
+  const [weights, setWeightsState] = useState<ReplySortWeights>(() =>
+    readStoredWeights(readStoredPreset()),
+  )
+  const [metaByUri, setMetaByUri] = useState<Map<
+    string,
+    ReplySortResultItem
+  > | null>(null)
 
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next)
-    writeEnabledPref(next)
+    writeStoredString(STORAGE_REPLY_SORT_ENABLED, next ? 'true' : 'false')
   }, [])
 
-  // Only apply personalized sort when signed in, enabled, and using 'top' sort.
-  const active = hasSession && enabled && sort === 'top'
+  const setShowDot = useCallback((next: boolean) => {
+    setShowDotState(next)
+    writeStoredString(STORAGE_REPLY_SORT_SHOW_DOT, next ? 'true' : 'false')
+  }, [])
+
+  const selectPreset = useCallback(
+    (next: Exclude<ReplySortPresetId, 'custom'>) => {
+      const nextWeights = {...REPLY_SORT_PRESETS[next].weights}
+      setPresetState(next)
+      setWeightsState(nextWeights)
+      writeStoredString(STORAGE_REPLY_SORT_PRESET, next)
+      writeStoredString(STORAGE_REPLY_SORT_WEIGHTS, JSON.stringify(nextWeights))
+    },
+    [],
+  )
+
+  const setWeight = useCallback((key: string, value: number) => {
+    setPresetState('custom')
+    writeStoredString(STORAGE_REPLY_SORT_PRESET, 'custom')
+    setWeightsState(prev => {
+      const next = {...prev, [key]: value}
+      writeStoredString(STORAGE_REPLY_SORT_WEIGHTS, JSON.stringify(next))
+      return next
+    })
+  }, [])
+
+  // Fetch scores whenever signed in and either resorting or showing dots is active.
+  const shouldFetch = hasSession && (enabled || showDot)
+  // Apply resorting when signed in, enabled, and using 'top' sort.
+  const shouldResort = hasSession && enabled && sort === 'top'
 
   const {anchorUri, anchorAuthorDid, replyInputs, requestKey} = useMemo(() => {
     let aUri = ''
@@ -54,7 +85,7 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
         if (it.ui.isAnchor || it.depth === 0) {
           aUri = it.uri
           aAuthor = it.value.post.author.did
-        } else if (it.depth === 1) {
+        } else if (it.depth >= 1) {
           const createdIso =
             it.value.post.record.createdAt || it.value.post.indexedAt
           const createdSec = createdIso
@@ -70,7 +101,7 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
       }
     }
     const key =
-      aUri && inputs.length >= 2
+      aUri && inputs.length >= 1
         ? `${currentAccount?.did || ''}|${aUri}|${inputs.map(r => r.uri).join(',')}`
         : ''
     return {
@@ -82,8 +113,8 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
   }, [items, currentAccount?.did])
 
   useEffect(() => {
-    if (!active || !requestKey) {
-      setScoresByUri(null)
+    if (!shouldFetch || !requestKey) {
+      setMetaByUri(null)
       return
     }
     let cancelled = false
@@ -100,30 +131,49 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
         clearTimeout(timer)
         if (cancelled) return
         if (!res.model_ready || !res.viewer_in_model || !res.results?.length) {
-          setScoresByUri(null)
+          setMetaByUri(null)
           return
         }
-        const map = new Map<string, number>()
+        const map = new Map<string, ReplySortResultItem>()
         for (const r of res.results) {
-          if (r.uri && typeof r.score === 'number') {
-            map.set(r.uri, r.score)
+          if (r.uri) {
+            map.set(r.uri, r)
           }
         }
-        setScoresByUri(map.size > 0 ? map : null)
+        setMetaByUri(map.size > 0 ? map : null)
       })
       .catch(() => {
         clearTimeout(timer)
-        if (!cancelled) setScoresByUri(null)
+        if (!cancelled) setMetaByUri(null)
       })
 
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [active, requestKey, pdsClient, anchorUri, anchorAuthorDid, replyInputs])
+  }, [
+    shouldFetch,
+    requestKey,
+    pdsClient,
+    anchorUri,
+    anchorAuthorDid,
+    replyInputs,
+  ])
+
+  const scoresByUri = useMemo(() => {
+    if (!metaByUri || metaByUri.size === 0) return null
+    const map = new Map<string, number>()
+    for (const [uri, meta] of metaByUri.entries()) {
+      const s = computeCustomScore(meta, weights)
+      if (s !== null) {
+        map.set(uri, s)
+      }
+    }
+    return map.size > 0 ? map : null
+  }, [metaByUri, weights])
 
   const sortedItems = useMemo(() => {
-    if (!active || !scoresByUri || scoresByUri.size === 0) {
+    if (!shouldResort || !scoresByUri || scoresByUri.size === 0) {
       return items
     }
 
@@ -132,7 +182,13 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
     if (firstReplyIdx === -1) return items
 
     const prefix = items.slice(0, firstReplyIdx)
-    const blocks: Array<{
+    const opBlocks: Array<{
+      uri: string
+      origIdx: number
+      score: number | null
+      items: ThreadItem[]
+    }> = []
+    const otherBlocks: Array<{
       uri: string
       origIdx: number
       score: number | null
@@ -156,8 +212,22 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
           }
         }
         const uri = it.type === 'threadPost' ? it.uri : ''
+        const isOp =
+          it.type === 'threadPost' &&
+          Boolean(anchorAuthorDid) &&
+          it.value.post.author.did === anchorAuthorDid
         const score = uri && scoresByUri.has(uri) ? scoresByUri.get(uri)! : null
-        blocks.push({uri, origIdx: blocks.length, score, items: blockItems})
+        const blk = {
+          uri,
+          origIdx: opBlocks.length + otherBlocks.length,
+          score,
+          items: blockItems,
+        }
+        if (isOp) {
+          opBlocks.push(blk)
+        } else {
+          otherBlocks.push(blk)
+        }
         i = j
       } else {
         // Trailing non-reply items (showOtherReplies, etc.)
@@ -166,9 +236,9 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
       }
     }
 
-    if (blocks.length < 2) return items
+    if (otherBlocks.length < 2) return items
 
-    blocks.sort((a, b) => {
+    otherBlocks.sort((a, b) => {
       if (a.score !== null && b.score !== null) {
         if (b.score !== a.score) return b.score - a.score
         return a.origIdx - b.origIdx
@@ -179,16 +249,27 @@ export function usePersonalizedReplySort(items: ThreadItem[], sort: string) {
     })
 
     const out: ThreadItem[] = [...prefix]
-    for (const blk of blocks) {
+    for (const blk of opBlocks) {
+      out.push(...blk.items)
+    }
+    for (const blk of otherBlocks) {
       out.push(...blk.items)
     }
     out.push(...suffix)
     return out
-  }, [active, items, scoresByUri])
+  }, [shouldResort, items, scoresByUri, anchorAuthorDid])
 
   return {
     items: sortedItems,
     personalizedReplySort: enabled,
     setPersonalizedReplySort: setEnabled,
+    showAlignmentDot: showDot,
+    setShowAlignmentDot: setShowDot,
+    replySortPreset: preset,
+    replySortWeights: weights,
+    selectReplySortPreset: selectPreset,
+    setReplySortWeight: setWeight,
+    replySortMetaByUri: metaByUri,
+    replySortScoresByUri: scoresByUri,
   }
 }

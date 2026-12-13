@@ -48,6 +48,7 @@ import {
   ThreadItemTreePostSkeleton,
 } from '#/screens/PostThread/components/ThreadItemTreePost'
 import {atoms as a, native, platform, useBreakpoints, web} from '#/alf'
+import * as Dialog from '#/components/Dialog'
 import * as Layout from '#/components/Layout'
 import {ListFooter} from '#/components/Lists'
 import {useAnalytics} from '#/analytics'
@@ -61,6 +62,8 @@ import {
   feedItemFromPostSource,
   usePostSource,
 } from '#/features/feedFeedback/postSource'
+import {ReplySortDisplayContext} from '#/foryou/ReplyAlignmentDot'
+import {ReplySortWeightsDialog} from '#/foryou/ReplySortWeightsDialog'
 import {usePersonalizedReplySort} from '#/foryou/usePersonalizedReplySort'
 
 const PARENT_CHUNK_SIZE = IS_NATIVE ? 5 : 20
@@ -93,11 +96,28 @@ export function PostThread({uri}: {uri: string}) {
    * One query to rule them all
    */
   const thread = usePostThread({anchor: uri})
+  const replySortWeightsDialog = Dialog.useDialogControl()
   const {
     items: threadItems,
     personalizedReplySort,
     setPersonalizedReplySort,
+    showAlignmentDot,
+    setShowAlignmentDot,
+    replySortPreset,
+    replySortWeights,
+    selectReplySortPreset,
+    setReplySortWeight,
+    replySortMetaByUri,
+    replySortScoresByUri,
   } = usePersonalizedReplySort(thread.data.items, thread.state.sort)
+  const replySortDisplayCtx = useMemo(
+    () => ({
+      showDot: showAlignmentDot,
+      metaByUri: replySortMetaByUri,
+      scoresByUri: replySortScoresByUri,
+    }),
+    [showAlignmentDot, replySortMetaByUri, replySortScoresByUri],
+  )
   const {anchor, hasParents} = useMemo(() => {
     let hasParents = false
     for (const item of threadItems) {
@@ -576,108 +596,123 @@ export function PostThread({uri}: {uri: string}) {
   const defaultListFooterHeight = hasParents ? windowHeight - 200 : undefined
 
   return (
-    <PostThreadContextProvider context={thread.context}>
-      <Layout.Header.Outer headerRef={headerRef}>
-        <Layout.Header.BackButton />
-        <Layout.Header.Content>
-          <Layout.Header.TitleText>
-            <Trans context="description">Post</Trans>
-          </Layout.Header.TitleText>
-        </Layout.Header.Content>
-        <Layout.Header.Slot>
-          <HeaderDropdown
-            sort={thread.state.sort}
-            setSort={setSortWrapped}
-            view={thread.state.view}
-            setView={setViewWrapped}
-            personalizedReplySort={personalizedReplySort}
-            setPersonalizedReplySort={setPersonalizedReplySort}
-          />
-        </Layout.Header.Slot>
-      </Layout.Header.Outer>
-
-      {thread.state.error ? (
-        <ThreadError
-          error={thread.state.error}
-          onRetry={thread.actions.refetch}
-        />
-      ) : (
-        <FeedFeedbackProvider value={feedFeedback}>
-          <List
-            ref={listRef}
-            data={deferredSlices}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            onContentSizeChange={platform({
-              web: onContentSizeChangeWebOnly,
-              default: onContentSizeChangeNativeOnly,
-            })}
-            onStartReached={onStartReached}
-            onEndReached={onEndReached}
-            onEndReachedThreshold={4}
-            onStartReachedThreshold={1}
-            onItemSeen={item => {
-              // Track post:view for parent posts and replies (non-anchor posts)
-              if (item.type === 'threadPost' && item.depth !== 0) {
-                trackThreadItemView(item.value.post)
+    <ReplySortDisplayContext.Provider value={replySortDisplayCtx}>
+      <PostThreadContextProvider context={thread.context}>
+        <Layout.Header.Outer headerRef={headerRef}>
+          <Layout.Header.BackButton />
+          <Layout.Header.Content>
+            <Layout.Header.TitleText>
+              <Trans context="description">Post</Trans>
+            </Layout.Header.TitleText>
+          </Layout.Header.Content>
+          <Layout.Header.Slot>
+            <HeaderDropdown
+              sort={thread.state.sort}
+              setSort={setSortWrapped}
+              view={thread.state.view}
+              setView={setViewWrapped}
+              personalizedReplySort={personalizedReplySort}
+              setPersonalizedReplySort={setPersonalizedReplySort}
+              onOpenReplySortWeights={
+                hasSession ? () => replySortWeightsDialog.open() : undefined
               }
-            }}
-            /**
-             * NATIVE ONLY
-             * {@link https://reactnative.dev/docs/scrollview#maintainvisiblecontentposition}
-             */
-            maintainVisibleContentPosition={{minIndexForVisible: 0}}
-            /*
-             * The web anchor positioning in onContentSizeChangeWebOnly reads
-             * the parents' layout as they're prepended, so the thread renders
-             * every row on web.
-             */
-            disableVirtualization={IS_WEB}
-            desktopFixedHeight
-            sideBorders={false}
-            ListFooterComponent={
-              <ListFooter
-                /*
-                 * On native, if `deferParents` is true, we need some extra buffer to
-                 * account for the `on*ReachedThreshold` values.
-                 *
-                 * Otherwise, and on web, this value needs to be the height of
-                 * the viewport _minus_ a sensible min-post height e.g. 200, so
-                 * that there's enough scroll remaining to get the anchor post
-                 * back to the top of the screen when handling scroll.
-                 */
-                height={platform({
-                  web: defaultListFooterHeight,
-                  default: deferParents
-                    ? windowHeight * 2
-                    : defaultListFooterHeight,
-                })}
-                style={isTombstoneView ? {borderTopWidth: 0} : undefined}
-              />
-            }
-            initialNumToRender={initialNumToRender}
-            /**
-             * Default: 21
-             *
-             * Smaller for placeholder data so we don't waste time rendering skeletons
-             */
-            windowSize={thread.state.isPlaceholderData ? 1 : 7}
-            /**
-             * Default: 10
-             */
-            maxToRenderPerBatch={5}
-            /**
-             * Default: 50
-             */
-            updateCellsBatchingPeriod={100}
-          />
-        </FeedFeedbackProvider>
-      )}
+            />
+          </Layout.Header.Slot>
+        </Layout.Header.Outer>
 
-      {!gtMobile && canReply && hasSession && (
-        <MobileComposePrompt onPressReply={onReplyToAnchor} />
-      )}
-    </PostThreadContextProvider>
+        {thread.state.error ? (
+          <ThreadError
+            error={thread.state.error}
+            onRetry={thread.actions.refetch}
+          />
+        ) : (
+          <FeedFeedbackProvider value={feedFeedback}>
+            <List
+              ref={listRef}
+              data={deferredSlices}
+              renderItem={renderItem}
+              keyExtractor={keyExtractor}
+              onContentSizeChange={platform({
+                web: onContentSizeChangeWebOnly,
+                default: onContentSizeChangeNativeOnly,
+              })}
+              onStartReached={onStartReached}
+              onEndReached={onEndReached}
+              onEndReachedThreshold={4}
+              onStartReachedThreshold={1}
+              onItemSeen={item => {
+                // Track post:view for parent posts and replies (non-anchor posts)
+                if (item.type === 'threadPost' && item.depth !== 0) {
+                  trackThreadItemView(item.value.post)
+                }
+              }}
+              /**
+               * NATIVE ONLY
+               * {@link https://reactnative.dev/docs/scrollview#maintainvisiblecontentposition}
+               */
+              maintainVisibleContentPosition={{minIndexForVisible: 0}}
+              /*
+               * The web anchor positioning in onContentSizeChangeWebOnly reads
+               * the parents' layout as they're prepended, so the thread renders
+               * every row on web.
+               */
+              disableVirtualization={IS_WEB}
+              desktopFixedHeight
+              sideBorders={false}
+              ListFooterComponent={
+                <ListFooter
+                  /*
+                   * On native, if `deferParents` is true, we need some extra buffer to
+                   * account for the `on*ReachedThreshold` values.
+                   *
+                   * Otherwise, and on web, this value needs to be the height of
+                   * the viewport _minus_ a sensible min-post height e.g. 200, so
+                   * that there's enough scroll remaining to get the anchor post
+                   * back to the top of the screen when handling scroll.
+                   */
+                  height={platform({
+                    web: defaultListFooterHeight,
+                    default: deferParents
+                      ? windowHeight * 2
+                      : defaultListFooterHeight,
+                  })}
+                  style={isTombstoneView ? {borderTopWidth: 0} : undefined}
+                />
+              }
+              initialNumToRender={initialNumToRender}
+              /**
+               * Default: 21
+               *
+               * Smaller for placeholder data so we don't waste time rendering skeletons
+               */
+              windowSize={thread.state.isPlaceholderData ? 1 : 7}
+              /**
+               * Default: 10
+               */
+              maxToRenderPerBatch={5}
+              /**
+               * Default: 50
+               */
+              updateCellsBatchingPeriod={100}
+            />
+          </FeedFeedbackProvider>
+        )}
+
+        {!gtMobile && canReply && hasSession && (
+          <MobileComposePrompt onPressReply={onReplyToAnchor} />
+        )}
+
+        <ReplySortWeightsDialog
+          control={replySortWeightsDialog}
+          preset={replySortPreset}
+          weights={replySortWeights}
+          showDot={showAlignmentDot}
+          onSelectPreset={selectReplySortPreset}
+          onChangeWeight={setReplySortWeight}
+          onToggleShowDot={setShowAlignmentDot}
+        />
+      </PostThreadContextProvider>
+    </ReplySortDisplayContext.Provider>
   )
 }
 

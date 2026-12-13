@@ -42,9 +42,11 @@ export function HeaderDropdown({
   setView,
   personalizedReplySort,
   setPersonalizedReplySort,
+  onOpenReplySortWeights,
 }: Pick<ThreadPreferences, 'sort' | 'setSort' | 'view' | 'setView'> & {
   personalizedReplySort?: boolean
   setPersonalizedReplySort?: (next: boolean) => void
+  onOpenReplySortWeights?: () => void
 }): React.ReactNode {
   const ax = useAnalytics()
   const {_} = useLingui()
@@ -143,6 +145,13 @@ export function HeaderDropdown({
                 <Menu.ItemText>Personalized reply resorting</Menu.ItemText>
                 <MenuCheckbox checked={Boolean(personalizedReplySort)} />
               </Menu.Item>
+              {onOpenReplySortWeights ? (
+                <Menu.Item
+                  label="Customize reply ranking"
+                  onPress={onOpenReplySortWeights}>
+                  <Menu.ItemText>Customize ranking…</Menu.ItemText>
+                </Menu.Item>
+              ) : null}
             </Menu.Group>
           </>
         ) : null}

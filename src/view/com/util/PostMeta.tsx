@@ -21,6 +21,7 @@ import {ProfileHoverCard} from '#/components/ProfileHoverCard'
 import {Text} from '#/components/Typography'
 import {IS_ANDROID} from '#/env'
 import {useActorStatus} from '#/features/liveNow'
+import {ReplyAlignmentDot} from '#/foryou/ReplyAlignmentDot'
 import {type app} from '#/lexicons'
 import {TimeElapsed} from './TimeElapsed'
 import {PreviewableUserAvatar} from './UserAvatar'
@@ -177,6 +178,7 @@ let PostMeta = (opts: PostMetaOpts): React.ReactNode => {
             linkDisabled={opts.linkDisabled}
           />
         )}
+        <ReplyAlignmentDot uri={opts.postUri} />
       </View>
     </View>
   )

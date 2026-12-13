@@ -148,6 +148,49 @@ export type AlsoLikedResponse = {
   feed?: Array<{post: string}>
 }
 
+export type PostContextItem = {
+  post: string
+  score?: number
+  num_coraters?: number
+}
+
+export type PostContextQuotedItem = {
+  post: string
+  score?: number
+  total_corater_likes?: number
+  num_quote_posts?: number
+}
+
+export type PostContextFreeQuota = {
+  used: number
+  limit: number
+  remaining: number
+  subscribe_url?: string
+}
+
+export type PostContextResponse = {
+  post?: string
+  num_input_ratings?: number
+  feed?: PostContextItem[]
+  quoted_feed?: PostContextQuotedItem[]
+  free_quota?: PostContextFreeQuota
+}
+
+export async function fyPostContext(
+  pdsClient: Client,
+  postUrl: string,
+  limit = 20,
+): Promise<PostContextResponse> {
+  return fyProxyGet<PostContextResponse>(
+    pdsClient,
+    'club.foryou.getPostContext',
+    {
+      post: postUrl,
+      limit: String(limit),
+    },
+  )
+}
+
 export async function fyAlsoLiked(
   postUrl: string,
   cursor?: string,
@@ -225,6 +268,7 @@ export type ReplySortResultItem = {
   uri: string
   score: number
   scored?: boolean
+  features?: Record<string, number>
 }
 
 export type ReplySortResponse = {
