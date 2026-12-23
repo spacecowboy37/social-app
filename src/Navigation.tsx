@@ -168,6 +168,11 @@ import {useLogAppQrOpen} from '#/features/appQrCard/useLogAppQrOpen'
 import {HomeScreen} from '#/features/followingV2/home'
 import {InviteScannerScreen} from '#/features/inviteFriends'
 import {PostImageScreen} from '#/features/postImage'
+import {
+  PostAlsoLikedScreen,
+  PostContextScreen,
+  PostExplainScreen,
+} from '#/foryou/ForYouPostScreen'
 import {router} from '#/routes'
 
 const navigationRef = createNavigationContainerRef<RootNavigatorParams>()
@@ -360,6 +365,27 @@ function commonScreens(Stack: typeof Flat, unreadCountLabel?: string) {
         getComponent={() => PostQuotesScreen}
         options={({route}) => ({
           title: title(msg`Post by @${route.params.name}`),
+        })}
+      />
+      <Stack.Screen
+        name="PostAlsoLiked"
+        getComponent={() => PostAlsoLikedScreen}
+        options={({route}) => ({
+          title: title(msg`Also liked · @${route.params.name}`),
+        })}
+      />
+      <Stack.Screen
+        name="PostContext"
+        getComponent={() => PostContextScreen}
+        options={({route}) => ({
+          title: title(msg`Context · @${route.params.name}`),
+        })}
+      />
+      <Stack.Screen
+        name="PostExplain"
+        getComponent={() => PostExplainScreen}
+        options={({route}) => ({
+          title: title(msg`Why recommended · @${route.params.name}`),
         })}
       />
       <Stack.Screen
