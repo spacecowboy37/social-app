@@ -1,5 +1,3 @@
-import {MMKV} from 'react-native-mmkv'
-import {setPolyfills} from '@growthbook/growthbook'
 import {type I18n} from '@lingui/core'
 import {msg} from '@lingui/core/macro'
 
@@ -13,20 +11,8 @@ import * as env from '#/env'
 export {Features} from '#/analytics/features/types'
 
 const logger = Logger.create(Logger.Context.Growthbook)
-const CACHE = new MMKV({id: 'bsky_features_cache'})
 
 const BETA_USER_ATTRIBUTE = 'isBetaUser'
-
-setPolyfills({
-  localStorage: {
-    getItem: key => {
-      return CACHE.getString(key) ?? null
-    },
-    setItem: (key, value) => {
-      CACHE.set(key, value)
-    },
-  },
-})
 
 /**
  * We vary the amount of time we wait for GrowthBook to fetch feature

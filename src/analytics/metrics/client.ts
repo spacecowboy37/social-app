@@ -87,7 +87,12 @@ export class MetricsClient<M extends Record<string, any>> {
     this.sendBatch(events)
   }
 
-  private async sendBatch(events: Event<M>[], isRetry: boolean = false) {
+  private sendBatch(_events: Event<M>[], _isRetry: boolean = false) {
+    // Telemetry to Bluesky is disabled in the For You custom client.
+    return Promise.resolve()
+  }
+
+  private async _unusedSendBatch(events: Event<M>[], isRetry: boolean = false) {
     try {
       const body = JSON.stringify({events})
       if (env.IS_WEB && 'navigator' in globalThis && navigator.sendBeacon) {
