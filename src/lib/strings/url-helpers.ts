@@ -10,6 +10,7 @@ import {logger} from '#/logger'
 export const BSKY_APP_HOST = 'https://bsky.app'
 export const BSKY_HOSTING_ENDSWITH = '.host.bsky.network'
 const BSKY_TRUSTED_HOSTS = [
+  'foryou\\.club',
   'bsky\\.app',
   'bsky\\.social',
   'blueskyweb\\.xyz',
@@ -131,7 +132,10 @@ export function isBlueskyHostedUrl(url: string): boolean {
 }
 
 export function isBskyAppUrl(url: string): boolean {
-  return url.startsWith('https://bsky.app/')
+  return (
+    url.startsWith('https://bsky.app/') ||
+    url.startsWith('https://app.foryou.club/')
+  )
 }
 
 export function isRelativeUrl(url: string): boolean {
